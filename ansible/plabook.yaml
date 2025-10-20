@@ -1,0 +1,101 @@
+- name: Test connection to Bastion host
+  hosts: Bastion
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Ping the host
+      ansible.builtin.ping:
+    - name: Install required packages
+      dnf:
+        name:
+          - haproxy
+          - bind 
+          - bind-utils
+        state: present
+    - name: copy dns zone file
+      ansible.builtin.copy:
+        src: files/dnsrecord
+        dest: /var/named/ocp4.fingerprint.com.zone
+        owner: named
+        group: named
+        mode: '0644'
+    - name: copy reverse dns zone file
+      ansible.builtin.copy:
+        src: files/reverse
+        dest: /var/named/1.168.192.in-addr.arpa.zone
+        owner: named
+        group: named
+        mode: '0644'
+    - name: copy loadbalancer config file
+      ansible.builtin.copy:
+        src: files/haproxy.cfg
+        dest: /etc/haproxy/haproxy.cfg
+        owner: haproxy
+        group: haproxy
+        mode: '0644'
+    - name: Enable and start named service
+      ansible.builtin.service:
+        name: named
+        state: started
+        enabled: true
+    - name: Set SELinux boolean for HAProxy
+      ansible.builtin.command: setsebool -P haproxy_connect_any=1
+      register: selinux_result
+      changed_when: "'changed' in selinux_result.stdout or selinux_result.rc == 0"
+
+    - name: Open HTTP port in firewall
+      ansible.posix.firewalld:
+        port: 80/tcp
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: Open HTTPS port in firewall
+      ansible.posix.firewalld:
+        port: 443/tcp
+        permanent: true
+        state: enabled
+        immediate: yes
+    - name: Open DNS port in firewall
+      ansible.posix.firewalld:
+        port: 53/tcp
+        permanent: true
+        state: enabled
+        immediate: yes
+    - name: open 9000 port in firewall
+      ansible.posix.firewalld:
+        port: 9000/tcp
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: Open Kubernetes API port in firewall
+      ansible.posix.firewalld:
+        port: 6443/tcp
+        permanent: true
+        state: enabled
+        immediate: yes
+
+    - name: Reload firewall
+      ansible.builtin.command: firewall-cmd --reload
+
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: yes
+
+    - name: Restart HAProxy service
+      ansible.builtin.systemd:
+        name: haproxy
+        state: restarted
+        enabled: yes
+
+    - name: Check HAProxy status
+      ansible.builtin.systemd:
+        name: haproxy
+        state: started
+        enabled: yes
+      register: haproxy_status
+
+    - name: Display HAProxy status
+      ansible.builtin.debug:
+        var: haproxy_status

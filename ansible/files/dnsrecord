@@ -1,0 +1,32 @@
+$TTL 1W
+@	IN	SOA	ns1.fingerprint.com.	root (
+			2019070700	; serial
+			3H		; refresh (3 hours)
+			30M		; retry (30 minutes)
+			2W		; expiry (2 weeks)
+			1W )		; minimum (1 week)
+	IN	NS	ns1.fingerprint.com.
+	IN	MX 10	smtp.fingerprint.com.
+;
+;
+ns1.fingerprint.com.		IN	A	192.168.1.103
+smtp.fingerprint.com.		IN	A	192.168.1.103
+;
+helper.fingerprint.com.		IN	A	192.168.1.5
+helper.ocp4.fingerprint.com.	IN	A	192.168.1.5
+;
+api.ocp4.fingerprint.com.		IN	A	192.168.1.5 
+api-int.ocp4.fingerprint.com.	IN	A	192.168.1.5 
+;
+*.apps.ocp4.fingerprint.com.	IN	A	192.168.1.5 
+;
+bootstrap.ocp4.fingerprint.com.	IN	A	192.168.1.96 
+;
+control-plane0.ocp4.fingerprint.com.	IN	A	192.168.1.97 
+control-plane1.ocp4.fingerprint.com.	IN	A	192.168.1.98 
+control-plane2.ocp4.fingerprint.com.	IN	A	192.168.1.99 
+;
+compute0.ocp4.fingerprint.com.	IN	A	192.168.1.11 
+compute1.ocp4.fingerprint.com.	IN	A	192.168.1.7 
+;
+;EOF
